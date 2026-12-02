@@ -74,11 +74,11 @@ jobs:
 
       - name: dotnet pack
         if: ${{ !inputs.prerelease }}
-        run: dotnet pack --no-build src/Conch.slnx -c Release -o packages --include-symbols --property WarningLevel=0
+        run: dotnet pack --no-build src/Conch.slnx -c Release -o packages --include-symbols -p:SymbolPackageFormat=snupkg --property WarningLevel=0
 
       - name: dotnet pack (prerelease)
         if: ${{ inputs.prerelease }}
-        run: dotnet pack src/Conch.slnx -c Release -o packages --include-symbols --property WarningLevel=0 /p:Version=${{ steps.versioning.outputs.version }}
+        run: dotnet pack src/Conch.slnx -c Release -o packages --include-symbols -p:SymbolPackageFormat=snupkg --property WarningLevel=0 /p:Version=${{ steps.versioning.outputs.version }}
 
       - name: NuGet login (trusted publishing)
         id: nuget-login
@@ -87,9 +87,12 @@ jobs:
           user: thermous
 
       - name: Publish NuGet and symbols
-        id: nuget-push
-        uses: edumserrano/nuget-push@v1
-        with:
-          api-key: '${{ steps.nuget-login.outputs.NUGET_API_KEY }}'
-          working-directory: 'packages'
-          fail-if-exists: false
+        # Called directly rather than through a push action: the package carries
+        # SkiaSharp natives for five platforms (~34 MB) and the default 300s
+        # push timeout is not enough. The matching .snupkg is pushed alongside.
+        run: >
+          dotnet nuget push "packages/*.nupkg"
+          --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+          --timeout 1800
