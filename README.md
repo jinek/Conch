@@ -1,6 +1,6 @@
 [![Build and Test](https://github.com/tomlm/Conch/actions/workflows/BuildAndRunTests.yml/badge.svg)](https://github.com/tomlm/Conch/actions/workflows/BuildAndRunTests.yml)[![NuGet](https://img.shields.io/nuget/v/Conch.svg)](https://www.nuget.org/packages/Conch)
 
-![Logo](https://raw.githubusercontent.com/tomlm/Conch/refs/heads/main/icon.png)
+<img src="https://raw.githubusercontent.com/tomlm/Conch/refs/heads/main/icon.png" alt="Logo" width="64">
 
 # Conch
 
