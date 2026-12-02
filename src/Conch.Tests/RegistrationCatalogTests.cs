@@ -267,6 +267,8 @@ public class RegistrationCatalogTests
     [InlineData(ShellRoles.TextEditor, HostOs.Windows, "edit.exe")]
     [InlineData(ShellRoles.TextEditor, HostOs.Linux, "gnu.nano")]
     [InlineData(ShellRoles.DisplayConfig, HostOs.Linux, "cursix.display")]
+    [InlineData(ShellRoles.ImageViewer, HostOs.Windows, "six")]
+    [InlineData(ShellRoles.ImageViewer, HostOs.Linux, "six")]
     public void EachPreferredDefaultIsAShippedAppForThatRoleAndPlatform(string role, HostOs os, string expected)
     {
         // A preferred default naming an id the catalog does not ship, one that does not declare
@@ -339,6 +341,7 @@ public class RegistrationCatalogTests
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         Assert.Contains(ShellRoles.TextEditor, declared);
+        Assert.Contains(ShellRoles.ImageViewer, declared);
         Assert.Contains(ShellRoles.SystemMonitor, declared);
         Assert.Contains(ShellRoles.FileExplorer, declared);
     }

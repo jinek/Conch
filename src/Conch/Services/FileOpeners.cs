@@ -36,18 +36,25 @@ namespace Conch.Services
         private readonly Func<IEnumerable<ToolViewModel>> _tools;
         private readonly Func<string, string?> _readChoice;
         private readonly Func<string, bool> _looksLikeText;
+        private readonly Func<IEnumerable<string>> _roleDefaults;
 
         /// <param name="tools">The catalog.</param>
         /// <param name="readChoice">The app id chosen for an extension, or null.</param>
         /// <param name="looksLikeText">Whether a file is text; <see cref="LooksLikeText"/> outside tests.</param>
+        /// <param name="roleDefaults">
+        /// The ids of the apps serving the shell's roles, such as the image viewer: among several
+        /// apps that open a type, one of these wins when nothing was chosen for the type itself.
+        /// </param>
         public FileOpeners(
             Func<IEnumerable<ToolViewModel>> tools,
             Func<string, string?> readChoice,
-            Func<string, bool>? looksLikeText = null)
+            Func<string, bool>? looksLikeText = null,
+            Func<IEnumerable<string>>? roleDefaults = null)
         {
             _tools = tools;
             _readChoice = readChoice;
             _looksLikeText = looksLikeText ?? LooksLikeText;
+            _roleDefaults = roleDefaults ?? (() => []);
         }
 
         /// <summary>
@@ -114,7 +121,8 @@ namespace Conch.Services
         /// </summary>
         /// <remarks>
         /// In order: the app chosen for the extension, while it is still installed; the app
-        /// that opens it, or the first by name when several do; the text editor, for a file
+        /// that opens it, or when several do, the one serving a role -- the image viewer picked
+        /// in Preferences for a .png -- and otherwise the first by name; the text editor, for a file
         /// nothing claims that turns out to be text, which is what Files always did; and
         /// otherwise nothing, so Files can ask rather than hand a binary to nano.
         /// </remarks>
@@ -126,6 +134,12 @@ namespace Conch.Services
             {
                 var chosenId = _readChoice(Extension(path));
                 var chosen = candidates.FirstOrDefault(t => string.Equals(t.Id, chosenId, StringComparison.OrdinalIgnoreCase));
+                if (chosen == null && candidates.Count > 1)
+                {
+                    var roleDefaults = _roleDefaults().ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    chosen = candidates.FirstOrDefault(t => roleDefaults.Contains(t.Id));
+                }
+
                 return new FileOpenChoice(FileOpenKind.App, chosen ?? candidates[0]);
             }
 

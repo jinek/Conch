@@ -752,6 +752,19 @@ namespace Conch.Views
             }
 
             var name = ShellRoles.DisplayName(role);
+
+            // The role names the app it wants and the catalog can install it: offer that rather
+            // than a trip to Preferences with nothing in it to choose.
+            if (InstallableDefault(role) is { } missing)
+            {
+                if (await OfferToInstallAsync(missing, $"{name} uses {missing.Name}, which is not installed."))
+                {
+                    Roles.TryInvoke(role, argument);
+                }
+
+                return;
+            }
+
             if (await Confirm(name, $"No app is set up for {name.ToLowerInvariant()}. Choose one in Preferences?"))
             {
                 ShowPreferences();
@@ -764,7 +777,9 @@ namespace Conch.Views
 
         /// <summary>What opens each type of file, from the catalog's <c>opens:</c> lists.</summary>
         private FileOpeners Openers => _openers ??= new FileOpeners(
-            () => App.Tools, extension => App.Settings.GetFileTypeChoice(extension));
+            () => App.Tools,
+            extension => App.Settings.GetFileTypeChoice(extension),
+            roleDefaults: () => ShellRoles.All.Select(role => Roles.Resolve(role)?.Id).OfType<string>());
 
         /// <summary>
         /// Opens a file from Files with whatever opens its type, asking when nothing fits.
@@ -785,9 +800,85 @@ namespace Conch.Views
                     break;
 
                 default:
+                    // Nothing installed opens it, but a role's default would -- six for a .png.
+                    // Offer that first; declining still leaves Open with.
+                    var extension = FileOpeners.Extension(path);
+                    var missing = ShellRoles.All
+                        .Select(InstallableDefault)
+                        .FirstOrDefault(t => t != null
+                            && t.Opens.Any(o => string.Equals(o.Trim(), extension, StringComparison.OrdinalIgnoreCase)));
+
+                    if (missing != null
+                        && await OfferToInstallAsync(missing, $"{missing.Name} opens {extension} files, but is not installed."))
+                    {
+                        OpenWithApp(missing, path);
+                        break;
+                    }
+
                     OpenFileWith(path);
                     break;
             }
+        }
+
+        /// <summary>
+        /// The app <paramref name="role"/> defaults to on this OS, when the catalog has it, it can
+        /// run here, and it is not installed yet.
+        /// </summary>
+        private ToolViewModel? InstallableDefault(string role)
+        {
+            var id = ShellRoles.PreferredDefault(role, Host.Current);
+            return id == null
+                ? null
+                : App.Tools.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase)
+                    && t.IsAvailableHere && t.IsDetected && !t.IsInstalled && t.HasInstall);
+        }
+
+        /// <summary>
+        /// Asks, then installs <paramref name="tool"/> and whatever it needs first, each step in a
+        /// window of its own. True when it ends up installed.
+        /// </summary>
+        /// <remarks>
+        /// Windows rather than a hidden process, for the same reason as the power actions: an
+        /// install can go through sudo and ask for a password. Stops at the first step that fails,
+        /// as Software does, so the error on screen is the one that explains it.
+        /// </remarks>
+        private async Task<bool> OfferToInstallAsync(ToolViewModel tool, string why)
+        {
+            var plan = InstallPlan.For(tool, App.Tools);
+            if (plan.HasUnknownRequirements)
+            {
+                return false;
+            }
+
+            var prerequisites = plan.Prerequisites.ToList();
+            var question = prerequisites.Count == 0
+                ? $"{why} Install it now?"
+                : $"{why} It needs {string.Join(", ", prerequisites.Select(p => p.Name))} first. Install {(prerequisites.Count == 1 ? "both" : "them all")} now?";
+
+            if (!await Confirm($"Install {tool.Name}", question))
+            {
+                return false;
+            }
+
+            foreach (var step in plan.Steps)
+            {
+                var exited = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+                Apps.RunScript($"Installing {step.Name}", step.Install, step.RunsUnderWsl, code => exited.TrySetResult(code));
+                var code = await exited.Task;
+
+                // PATH first: the .NET SDK is what puts ~/.dotnet/tools on it, and the probe looks
+                // the app up there.
+                await LoginEnvironment.RefreshPathAsync();
+                await ToolDetector.RefreshAsync([step]);
+
+                if (code != 0)
+                {
+                    Log.Warning("Install", $"Installing {step.Name} failed (exit code {code}).");
+                    return false;
+                }
+            }
+
+            return tool.IsInstalled;
         }
 
         /// <summary>

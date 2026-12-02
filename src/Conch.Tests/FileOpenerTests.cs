@@ -38,6 +38,25 @@ public class FileOpenerTests
     }
 
     [Fact]
+    public void AmongSeveralTheAppServingARoleWins()
+    {
+        // "aaa" sorts first, so without the role it would be the one.
+        var tools = new[] { Tool("aaa", opens: ".png"), Tool("six", opens: ".png") };
+        var openers = new FileOpeners(() => tools, _ => null, _ => false, roleDefaults: () => ["six"]);
+
+        Assert.Equal("six", openers.Choose("cat.png").Tool?.Id);
+    }
+
+    [Fact]
+    public void AChoiceForTheTypeOutranksTheRole()
+    {
+        var tools = new[] { Tool("aaa", opens: ".png"), Tool("six", opens: ".png") };
+        var openers = new FileOpeners(() => tools, _ => "aaa", _ => false, roleDefaults: () => ["six"]);
+
+        Assert.Equal("aaa", openers.Choose("cat.png").Tool?.Id);
+    }
+
+    [Fact]
     public void ExtensionsMatchWhateverTheirCase()
     {
         Assert.Equal("glow", Openers([Tool("glow", opens: ".MD")]).Choose("README.Md").Tool?.Id);

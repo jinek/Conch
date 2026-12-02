@@ -28,6 +28,12 @@ namespace Conch.Services.Roles
         /// <summary>Open a file for editing. No built-in; nano, vim, Edit and Edit.NET fill it.</summary>
         public const string TextEditor = "text-editor";
 
+        /// <summary>
+        /// Show an image. No built-in; six fills it. Also decides which app opens an image when
+        /// several open its type and none has been chosen for that type in particular.
+        /// </summary>
+        public const string ImageViewer = "image-viewer";
+
         /// <summary>Show system resource use. No built-in; btop and htop fill it.</summary>
         public const string SystemMonitor = "system-monitor";
 
@@ -71,6 +77,11 @@ namespace Conch.Services.Roles
             [(TextEditor, HostOs.Windows)] = "edit.exe",
             [(TextEditor, HostOs.Linux)] = "gnu.nano",
 
+            // A dotnet tool, so the same app on both: it draws with Kitty graphics or Sixel,
+            // which Conch's terminal speaks wherever Conch runs.
+            [(ImageViewer, HostOs.Windows)] = "six",
+            [(ImageViewer, HostOs.Linux)] = "six",
+
             // Cursix's own tool. Conch does not detect Cursix: everywhere else this app is
             // simply not installed, so the preference falls through to whatever is.
             [(DisplayConfig, HostOs.Linux)] = "cursix.display",
@@ -86,6 +97,7 @@ namespace Conch.Services.Roles
             FileExplorer,
             AppManager,
             TextEditor,
+            ImageViewer,
             SystemMonitor,
             NetworkConfig,
             AudioConfig,
@@ -97,6 +109,7 @@ namespace Conch.Services.Roles
             [AppManager] = "Software",
             [FileExplorer] = "File Explorer",
             [TextEditor] = "Text Editor",
+            [ImageViewer] = "Image Viewer",
             [SystemMonitor] = "System Monitor",
             [NetworkConfig] = "Network Configuration",
             [AudioConfig] = "Audio Configuration",

@@ -1,0 +1,36 @@
+id: paintty
+name: Paintty
+version: 1.0.0
+author: Tom Laird-McConnell
+description: Paint program for the terminal, in the spirit of Paint and Paint.NET
+license: MIT
+platforms:
+  default:
+    install: dotnet tool install -g paintty
+    uninstall: dotnet tool uninstall -g paintty
+command: paintty
+args: "%1?"
+source: https://github.com/tomlm/Paintty
+website: https://github.com/tomlm/Paintty
+documentation: https://github.com/tomlm/Paintty#readme
+screenshot: https://raw.githubusercontent.com/tomlm/Paintty/refs/heads/main/screenshot.gif
+keywords:
+  - paint
+  - drawing
+  - image editor
+  - sixel
+  - kitty graphics
+
+roles: []
+
+requires:
+  - dotnet.10
+
+opens:
+  - .png
+  - .jpg
+  - .jpeg
+  - .gif
+  - .bmp
+  - .webp
+  - .ico

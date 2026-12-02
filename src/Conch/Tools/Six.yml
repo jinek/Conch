@@ -1,0 +1,39 @@
+id: six
+name: Six
+version: 1.0.0
+author: Tom Laird-McConnell
+description: Image viewer that draws with Kitty graphics or Sixel and browses a folder of images
+license: MIT
+platforms:
+  default:
+    install: dotnet tool install -g six
+    uninstall: dotnet tool uninstall -g six
+command: six
+args: "%1"
+source: https://github.com/tomlm/Six
+website: https://github.com/tomlm/Six
+documentation: https://github.com/tomlm/Six#readme
+screenshot: https://raw.githubusercontent.com/tomlm/Six/refs/heads/main/screenshot.gif
+keywords:
+  - image viewer
+  - sixel
+  - kitty graphics
+  - slideshow
+  - photos
+
+roles:
+  - image-viewer
+
+requires:
+  - dotnet.10
+
+opens:
+  - .png
+  - .jpg
+  - .jpeg
+  - .gif
+  - .bmp
+  - .webp
+  - .ico
+  - .tif
+  - .tiff
