@@ -8,23 +8,34 @@ namespace Conch.Tests;
 public class NetworkStatusTests
 {
     [Fact]
-    public async Task SamplingDoesNotHappenOnTheCallingThread()
+    public void SamplingDoesNotHappenOnTheCallingThread()
     {
         // The reason this matters, measured: one sample through NetworkInterface costs 30.7ms
         // on Windows, which is about two frames of console redraw to answer a question nobody
         // is waiting on. A first attempt called it straight from the timer tick; this test was
         // written as a cost check, failed, and turned into the fix.
-        var callingThread = Environment.CurrentManagedThreadId;
+        //
+        // The caller is a dedicated thread, standing in for the UI thread. It used to be the
+        // test's own thread-pool thread, which is free to pick the queued sample back up once
+        // it yields at the await -- the same id, and an intermittent failure in CI.
+        var callingThread = 0;
         var sampledOn = 0;
 
-        await Task.Run(() =>
+        var caller = new Thread(() =>
         {
-            sampledOn = Environment.CurrentManagedThreadId;
-            NetworkStatus.IsUp();
+            callingThread = Environment.CurrentManagedThreadId;
+            Task.Run(() =>
+            {
+                sampledOn = Environment.CurrentManagedThreadId;
+                NetworkStatus.IsUp();
+            }).GetAwaiter().GetResult();
+
+            NetworkStatus.IsUpAsync().GetAwaiter().GetResult();
         });
+        caller.Start();
+        caller.Join();
 
-        await NetworkStatus.IsUpAsync();
-
+        Assert.NotEqual(0, sampledOn);
         Assert.NotEqual(callingThread, sampledOn);
     }
 
