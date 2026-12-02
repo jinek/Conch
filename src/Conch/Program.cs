@@ -110,8 +110,12 @@ namespace Conch
             return AppBuilder.Configure<App>()
                 .UseSkia()
                 .UseConsolonia()
+                // Pictures as pixels -- an app's screenshot, an image six or Paintty draws in a
+                // window -- through kitty graphics or sixel where the terminal has them.
+                .UseConsoloniaImaging()
                 .UseAutoDetectedConsole()
                 .LogToException();
         }
+
     }
 }

@@ -258,6 +258,21 @@ namespace Conch.Controls
                 StartingDirectory = this.StartingDirectory,
             };
 
+#if TERMINAL_CELL_PIXEL_SIZE
+            // The size the terminal tells its app a cell is, which is the size Sixel and Kitty pictures
+            // are drawn at. Measured, it is 1x1: under Consolonia a layout unit is a whole cell. The real
+            // answer is the outer terminal's, which Consolonia asked for at startup.
+            if (Consolonia.ConsoloniaLifetime.Console is Consolonia.Controls.IConsoleCapabilities console
+                && console.CellPixelWidth > 0 && console.CellPixelHeight > 0)
+            {
+                _terminalControl.CellPixelSize = new PixelSize(console.CellPixelWidth, console.CellPixelHeight);
+            }
+
+            // Block elements and box-drawing lines as text: drawn as shapes in fractions of a cell, a
+            // thin line fills a whole cell here and becomes a solid block.
+            _terminalControl.DrawBlockGlyphs = false;
+#endif
+
             // Subscribe to TerminalView attached events bubbling from the inner TerminalView.
             _terminalControl.ProcessExited += OnTerminalControlProcessExited;
             TerminalView.AddTitleChangedHandler(_terminalControl, OnTerminalTitleChanged);
@@ -529,6 +544,9 @@ namespace Conch.Controls
 
         private void OnTerminalWindowInfoRequested(object? sender, WindowInfoRequestedEventArgs e)
         {
+            // Text-area and cell sizes in pixels are left to the terminal, which answers them from
+            // CellPixelSize. Width/Height here are layout units -- cells, under Consolonia -- and a
+            // font-size guess is not the outer terminal's cell; both sized Sixel and Kitty pictures wrongly.
             if (!e.Handled)
             {
                 switch (e.Request)
@@ -544,11 +562,6 @@ namespace Conch.Controls
                         e.Handled = true;
                         break;
 
-                    case XTerm.Common.WindowInfoRequest.SizePixels:
-                        e.WidthPixels = (int)Width;
-                        e.HeightPixels = (int)Height;
-                        e.Handled = true;
-                        break;
 
                     case XTerm.Common.WindowInfoRequest.ScreenSizePixels:
                         var screen = Screens.ScreenFromWindow((WindowBase)(object)this as WindowBase);
@@ -560,11 +573,6 @@ namespace Conch.Controls
                         }
                         break;
 
-                    case XTerm.Common.WindowInfoRequest.CellSizePixels:
-                        e.CellWidth = (int)(FontSize * 0.6);
-                        e.CellHeight = (int)(FontSize * 1.2);
-                        e.Handled = true;
-                        break;
 
                     case XTerm.Common.WindowInfoRequest.Title:
                     case XTerm.Common.WindowInfoRequest.IconTitle:

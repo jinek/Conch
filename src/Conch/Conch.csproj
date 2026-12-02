@@ -39,11 +39,54 @@
     <None Include="..\..\icon.png" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Consolonia" Version="12.0.3.14" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Consolonia.ManagedWindows" Version="12.0.3.14" />
+  <!--
+    Consolonia from NuGet, or from a checkout beside this repo (..\..\..\Consolonia) to try a
+    Consolonia change before it is released. Switch it on for one machine with UseLocalConsolonia=true
+    in Conch.csproj.user, which git ignores, or with -p:UseLocalConsolonia=true on the command line.
+  -->
+  <PropertyGroup>
+    <LocalConsoloniaSrc>$(MSBuildThisFileDirectory)..\..\..\Consolonia\src\</LocalConsoloniaSrc>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UseLocalConsolonia)' != 'true'">
+    <PackageReference Include="Consolonia" Version="12.1.4.18" />
+    <PackageReference Include="Consolonia.Imaging" Version="12.1.4.18" />
+    <PackageReference Include="Consolonia.ManagedWindows" Version="12.1.4.18" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseLocalConsolonia)' == 'true'">
+    <ProjectReference Include="$(LocalConsoloniaSrc)Consolonia\Consolonia.csproj" />
+    <ProjectReference Include="$(LocalConsoloniaSrc)Consolonia.Imaging\Consolonia.Imaging.csproj" />
+    <ProjectReference Include="$(LocalConsoloniaSrc)Consolonia.ManagedWindows\Consolonia.ManagedWindows.csproj" />
+  </ItemGroup>
+
+  <!--
+    Iciclecreek.Avalonia.Terminal from NuGet, or from a checkout beside this repo
+    (..\..\..\Avalonia.Terminal), switched the same way with UseLocalTerminal. The local build also
+    defines TERMINAL_CELL_PIXEL_SIZE, for TerminalControl.CellPixelSize, which no release has yet.
+  -->
+  <ItemGroup Condition="'$(UseLocalTerminal)' != 'true'">
     <PackageReference Include="Iciclecreek.Avalonia.Terminal" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseLocalTerminal)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\..\Avalonia.Terminal\src\Iciclecreek.Avalonia.TerminalWindow\Iciclecreek.Avalonia.Terminal.csproj" />
+  </ItemGroup>
+
+  <!-- A target, not a PropertyGroup: Conch.csproj.user is imported after this file's properties are
+       evaluated, so a property condition here would never see UseLocalTerminal set there. -->
+  <Target Name="DefineLocalTerminalConstant" BeforeTargets="CoreCompile" Condition="'$(UseLocalTerminal)' == 'true'">
+    <PropertyGroup>
+      <DefineConstants>$(DefineConstants);TERMINAL_CELL_PIXEL_SIZE</DefineConstants>
+    </PropertyGroup>
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- Pinned to Consolonia's Avalonia. Nothing else asks for it but the terminal, at 12.0.4, and
+         12.0.4 Skia against 12.1 Avalonia fails to load ImmutableBitmap: every bitmap the terminal
+         made for a Sixel or Kitty picture threw, and was quietly skipped. -->
+    <PackageReference Include="Avalonia.Skia" Version="12.1.4" />
     <PackageReference Include="Iciclecreek.Avalonia.WindowManager" Version="5.0.2" />
     <PackageReference Include="ObjectSearch.Net" Version="1.2.0" />
     <PackageReference Include="YamlConvert" Version="3.1.0" />
